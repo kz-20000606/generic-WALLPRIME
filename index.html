@@ -3,87 +3,128 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Speed Math Trainer</title>
+    <title>Math Survival - 2分間の挑戦</title>
     <style>
-        body { font-family: sans-serif; text-align: center; background: #f0f2f5; margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh; }
-        #game-container { background: white; padding: 2rem; border-radius: 12px; shadow: 0 4px 6px rgba(0,0,0,0.1); width: 90%; max-width: 400px; }
-        #target-number { font-size: 4rem; font-weight: bold; margin: 20px 0; color: #333; }
-        .stats { display: flex; justify-content: space-between; font-size: 1.2rem; margin-bottom: 20px; color: #666; }
-        #input-display { font-size: 2rem; min-height: 3rem; background: #eee; border-radius: 8px; margin-bottom: 20px; line-height: 3rem; }
-        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-        button { padding: 15px; font-size: 1.5rem; border: none; border-radius: 8px; background: #007bff; color: white; cursor: pointer; }
-        button:active { background: #0056b3; }
-        .clear { background: #dc3545; }
-        #timer-bar { height: 5px; background: #28a745; width: 100%; transition: width 0.1s linear; margin-bottom: 10px; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; text-align: center; background: #f8f9fa; margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        #game-container { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 90%; max-width: 400px; }
+        .timer-box { font-size: 0.9rem; color: #666; margin-bottom: 5px; text-align: left; }
+        .progress-container { background: #eee; height: 10px; border-radius: 5px; margin-bottom: 15px; overflow: hidden; }
+        #total-bar { height: 100%; background: #007bff; width: 100%; transition: width 0.1s linear; }
+        #life-bar { height: 100%; background: #dc3545; width: 100%; transition: width 0.1s linear; }
+        #target-number { font-size: 3.5rem; font-weight: bold; margin: 15px 0; color: #333; height: 80px; }
+        #input-display { font-size: 2rem; min-height: 2.5rem; background: #f1f3f5; border-radius: 8px; margin-bottom: 15px; color: #495057; display: flex; align-items: center; justify-content: center; }
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        button { padding: 18px; font-size: 1.4rem; border: none; border-radius: 8px; background: #495057; color: white; cursor: pointer; transition: transform 0.1s; }
+        button:active { transform: scale(0.95); background: #343a40; }
+        .clear-btn { background: #adb5bd; }
+        .difficulty-btn { padding: 20px; margin: 10px; font-size: 1.2rem; width: 80%; }
     </style>
 </head>
 <body>
 
 <div id="game-container">
-    <div class="stats">
-        <span>Score: <span id="score">0</span></span>
-        <span>Time: <span id="time-left">30</span>s</span>
+    <div id="setup-screen">
+        <h2>難易度を選んで開始</h2>
+        <button class="difficulty-btn" onclick="startGame('easy')">初級 (1桁+1桁)</button>
+        <button class="difficulty-btn" onclick="startGame('normal')">中級 (2桁+1桁)</button>
+        <button class="difficulty-btn" onclick="startGame('hard')">上級 (2桁+2桁)</button>
     </div>
-    <div id="timer-bar"></div>
-    <div id="target-number">?</div>
-    <div id="input-display"></div>
-    <div class="keypad">
-        <button onclick="appendNum(1)">1</button><button onclick="appendNum(2)">2</button><button onclick="appendNum(3)">3</button>
-        <button onclick="appendNum(4)">4</button><button onclick="appendNum(5)">5</button><button onclick="appendNum(6)">6</button>
-        <button onclick="appendNum(7)">7</button><button onclick="appendNum(8)">8</button><button onclick="appendNum(9)">9</button>
-        <button class="clear" onclick="clearInput()">C</button><button onclick="appendNum(0)">0</button>
+
+    <div id="play-screen" style="display:none;">
+        <div class="timer-box">全体残り時間: <span id="total-time">120</span>s</div>
+        <div class="progress-container"><div id="total-bar"></div></div>
+        
+        <div class="timer-box">持ち時間（ライフ）</div>
+        <div class="progress-container"><div id="life-bar"></div></div>
+
+        <div id="target-number"></div>
+        <div id="input-display"></div>
+        
+        <div class="keypad">
+            <button onclick="appendNum(1)">1</button><button onclick="appendNum(2)">2</button><button onclick="appendNum(3)">3</button>
+            <button onclick="appendNum(4)">4</button><button onclick="appendNum(5)">5</button><button onclick="appendNum(6)">6</button>
+            <button onclick="appendNum(7)">7</button><button onclick="appendNum(8)">8</button><button onclick="appendNum(9)">9</button>
+            <button class="clear-btn" onclick="clearInput()">C</button><button onclick="appendNum(0)">0</button>
+        </div>
+        <h3 style="margin-top:20px;">Score: <span id="score">0</span></h3>
     </div>
 </div>
 
 <script>
     let score = 0;
-    let timeLeft = 30;
+    let totalTime = 120; // 2分
+    let lifeTime = 10;    // 持ち時間
+    const maxLife = 10;
     let target = 0;
     let currentInput = "";
-    let timer;
+    let difficulty = 'easy';
+    let gameActive = false;
 
-    function startGame() {
+    function startGame(level) {
+        difficulty = level;
+        document.getElementById('setup-screen').style.display = 'none';
+        document.getElementById('play-screen').style.display = 'block';
+        gameActive = true;
         nextQuestion();
-        timer = setInterval(() => {
-            timeLeft -= 0.1;
-            document.getElementById('time-left').innerText = Math.ceil(timeLeft);
-            document.getElementById('timer-bar').style.width = (timeLeft / 30 * 100) + "%";
-            if (timeLeft <= 0) {
-                clearInterval(timer);
-                alert("Game Over! Score: " + score);
+        
+        const timer = setInterval(() => {
+            if (!gameActive) { clearInterval(timer); return; }
+            
+            totalTime -= 0.1;
+            lifeTime -= 0.1;
+
+            // UI更新
+            document.getElementById('total-time').innerText = Math.ceil(totalTime);
+            document.getElementById('total-bar').style.width = (totalTime / 120 * 100) + "%";
+            document.getElementById('life-bar').style.width = (lifeTime / maxLife * 100) + "%";
+
+            if (totalTime <= 0 || lifeTime <= 0) {
+                gameActive = false;
+                alert(`終了！ スコア: ${score}`);
                 location.reload();
             }
         }, 100);
     }
 
     function nextQuestion() {
-        // 例として2桁の足し算の結果を表示（WALLPRIME風に逆算させるならロジックを変更）
-        const a = Math.floor(Math.random() * 50) + 1;
-        const b = Math.floor(Math.random() * 50) + 1;
+        let a, b;
+        if (difficulty === 'easy') { a = rand(1, 9); b = rand(1, 9); }
+        else if (difficulty === 'normal') { a = rand(10, 99); b = rand(1, 9); }
+        else { a = rand(10, 99); b = rand(10, 99); }
+        
         target = a + b;
-        document.getElementById('target-number').innerText = a + " + " + b;
+        document.getElementById('target-number').innerText = `${a} + ${b}`;
         currentInput = "";
         updateDisplay();
     }
 
+    function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
     function appendNum(num) {
+        if (!gameActive) return;
         currentInput += num;
         updateDisplay();
+
         if (parseInt(currentInput) === target) {
-            score++;
+            // 正解：スコア加算と時間回復
+            let bonus = (difficulty === 'easy' ? 10 : (difficulty === 'normal' ? 30 : 100));
+            score += bonus;
             document.getElementById('score').innerText = score;
-            timeLeft += 1; // 正解で1秒回復
+            
+            // 難易度に応じて回復量を変える（ワルプライム風）
+            let recover = (difficulty === 'easy' ? 1 : (difficulty === 'normal' ? 2 : 4));
+            lifeTime = Math.min(maxLife, lifeTime + recover);
+            
             nextQuestion();
-        } else if (currentInput.length >= String(target).length && parseInt(currentInput) !== target) {
-            // 桁数が並んだのに間違っていたらクリア
-            setTimeout(clearInput, 200);
+        } else if (currentInput.length >= String(target).length) {
+            // 不正解（桁数が並んだ時）：ペナルティ
+            lifeTime -= 1.0;
+            clearInput();
         }
     }
 
     function clearInput() { currentInput = ""; updateDisplay(); }
     function updateDisplay() { document.getElementById('input-display').innerText = currentInput; }
-
-    startGame();
 </script>
 </body>
 </html>
