@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speed Math Trainer</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #f0f2f5; margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh; }
+        #game-container { background: white; padding: 2rem; border-radius: 12px; shadow: 0 4px 6px rgba(0,0,0,0.1); width: 90%; max-width: 400px; }
+        #target-number { font-size: 4rem; font-weight: bold; margin: 20px 0; color: #333; }
+        .stats { display: flex; justify-content: space-between; font-size: 1.2rem; margin-bottom: 20px; color: #666; }
+        #input-display { font-size: 2rem; min-height: 3rem; background: #eee; border-radius: 8px; margin-bottom: 20px; line-height: 3rem; }
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        button { padding: 15px; font-size: 1.5rem; border: none; border-radius: 8px; background: #007bff; color: white; cursor: pointer; }
+        button:active { background: #0056b3; }
+        .clear { background: #dc3545; }
+        #timer-bar { height: 5px; background: #28a745; width: 100%; transition: width 0.1s linear; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="stats">
+        <span>Score: <span id="score">0</span></span>
+        <span>Time: <span id="time-left">30</span>s</span>
+    </div>
+    <div id="timer-bar"></div>
+    <div id="target-number">?</div>
+    <div id="input-display"></div>
+    <div class="keypad">
+        <button onclick="appendNum(1)">1</button><button onclick="appendNum(2)">2</button><button onclick="appendNum(3)">3</button>
+        <button onclick="appendNum(4)">4</button><button onclick="appendNum(5)">5</button><button onclick="appendNum(6)">6</button>
+        <button onclick="appendNum(7)">7</button><button onclick="appendNum(8)">8</button><button onclick="appendNum(9)">9</button>
+        <button class="clear" onclick="clearInput()">C</button><button onclick="appendNum(0)">0</button>
+    </div>
+</div>
+
+<script>
+    let score = 0;
+    let timeLeft = 30;
+    let target = 0;
+    let currentInput = "";
+    let timer;
+
+    function startGame() {
+        nextQuestion();
+        timer = setInterval(() => {
+            timeLeft -= 0.1;
+            document.getElementById('time-left').innerText = Math.ceil(timeLeft);
+            document.getElementById('timer-bar').style.width = (timeLeft / 30 * 100) + "%";
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                alert("Game Over! Score: " + score);
+                location.reload();
+            }
+        }, 100);
+    }
+
+    function nextQuestion() {
+        // 例として2桁の足し算の結果を表示（WALLPRIME風に逆算させるならロジックを変更）
+        const a = Math.floor(Math.random() * 50) + 1;
+        const b = Math.floor(Math.random() * 50) + 1;
+        target = a + b;
+        document.getElementById('target-number').innerText = a + " + " + b;
+        currentInput = "";
+        updateDisplay();
+    }
+
+    function appendNum(num) {
+        currentInput += num;
+        updateDisplay();
+        if (parseInt(currentInput) === target) {
+            score++;
+            document.getElementById('score').innerText = score;
+            timeLeft += 1; // 正解で1秒回復
+            nextQuestion();
+        } else if (currentInput.length >= String(target).length && parseInt(currentInput) !== target) {
+            // 桁数が並んだのに間違っていたらクリア
+            setTimeout(clearInput, 200);
+        }
+    }
+
+    function clearInput() { currentInput = ""; updateDisplay(); }
+    function updateDisplay() { document.getElementById('input-display').innerText = currentInput; }
+
+    startGame();
+</script>
+</body>
+</html>
